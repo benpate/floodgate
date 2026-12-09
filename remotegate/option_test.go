@@ -260,10 +260,10 @@ func TestOption_PausedHostIsBlocked(t *testing.T) {
 	require.Equal(t, CodeBlocked, derp.ErrorCode(err))
 	require.False(t, derp.IsNotFoundOrGone(err))
 	require.False(t, derp.IsServerError(err))
-	require.Zero(t, derp.RetryAfter(err))
 
 	var refusal Refusal
 	require.ErrorAs(t, err, &refusal)
+	require.Zero(t, refusal.GetRetryAfter(), "a host that is dropped names no wait")
 	require.Equal(t, floodgate.ActionDrop, refusal.Decision.Action)
 	require.Contains(t, refusal.Error(), "dormant or paused")
 }

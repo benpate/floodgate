@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"time"
 
 	"github.com/benpate/derp"
 	"github.com/benpate/floodgate"
@@ -90,9 +89,10 @@ func reportResponse(gate floodgate.Gate, record floodgate.Host, response *http.R
 
 	switch code := response.StatusCode; {
 
-	// RULE: A rate limit is not a failure. The host is left alone until the time it names.
+	// RULE: A rate limit is not a failure. The host is left alone until the time it names,
+	// or for derp's default wait when it names none.
 	case code == http.StatusTooManyRequests:
-		if _, err := gate.RateLimited(ctx, record.Host, retryAfter(response)); err != nil {
+		if _, err := gate.RateLimited(ctx, record.Host, derp.ParseRetryAfter(response.Header)); err != nil {
 			derp.Report(derp.Wrap(err, location, "Recording rate limit", "host: "+record.Host))
 		}
 
@@ -130,18 +130,6 @@ func reportError(gate floodgate.Gate, record floodgate.Host, requestError error)
 	if err := gate.Failure(ctx, record.Host); err != nil {
 		derp.Report(derp.Wrap(err, "remotegate.reportError", "Recording failure", "host: "+record.Host))
 	}
-}
-
-// retryAfter returns the wait that a rate-limited response asks for, or derp's default if it names none
-func retryAfter(response *http.Response) time.Duration {
-
-	// derp reads every header that servers use for this, in every date format
-	report := derp.HTTPError{Response: derp.HTTPResponseReport{
-		StatusCode: response.StatusCode,
-		Header:     response.Header,
-	}}
-
-	return report.GetRetryAfter()
 }
 
 // gateContext returns a context for one call to the Gate. It never comes from the request,
