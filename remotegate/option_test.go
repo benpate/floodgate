@@ -164,7 +164,7 @@ func TestOption_TimeoutIsAFailure(t *testing.T) {
 	err := send(gate, server.URL, options.WithContext(ctx))
 
 	require.Error(t, err)
-	require.True(t, derp.IsTimeoutError(err))
+	require.True(t, derp.IsTimeout(err))
 	require.Equal(t, 1, record(t, store).FailureCount)
 }
 
